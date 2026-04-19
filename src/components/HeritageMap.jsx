@@ -516,7 +516,11 @@ export default function HeritageMap({
       const marker = L.marker([lat, lon], {
         icon: buildIcon(feature.properties.category, feature.properties)
       })
-        .bindPopup(buildPopup(feature.properties, siteContextRef.current?.[feature.properties.id]), { maxWidth: 360 })
+        .bindPopup(buildPopup(feature.properties, siteContextRef.current?.[feature.properties.id]), {
+          maxWidth: 360,
+          autoPanPaddingTopRight: [240, 160],
+          autoPanPaddingBottomLeft: [40, 40]
+        })
         .bindTooltip(feature.properties.name, {
           direction: 'top',
           offset: [0, -12],

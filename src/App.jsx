@@ -7,6 +7,7 @@ import HeroLanding from './components/HeroLanding.jsx';
 import CategoryMixPanel from './components/CategoryMixPanel.jsx';
 import StoryContributionSection from './components/StoryContributionSection.jsx';
 import AboutSection from './components/AboutSection.jsx';
+import PersonaEntry from './components/PersonaEntry.jsx';
 import { CAT_LABELS, ROUTE_PERSONAS } from './constants.js';
 
 const DATASET_PATH = 'data/processed/hidden-heritage-sites.geojson';
@@ -269,7 +270,9 @@ export default function App() {
   const [routeLegIndex, setRouteLegIndex] = useState(0);
   const [routeAudience, setRouteAudience] = useState(ROUTE_PERSONAS[0].id);
   const [experienceMode, setExperienceMode] = useState('places');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [personaEntryVisible, setPersonaEntryVisible] = useState(true);
+  const [customStops, setCustomStops] = useState([]);
   const [routeDirections, setRouteDirections] = useState({
     status: 'idle',
     data: null,
@@ -277,6 +280,7 @@ export default function App() {
   });
   const mapApiRef = useRef(null);
   const explorerRef = useRef(null);
+  const mapShellRef = useRef(null);
   const storiesRef = useRef(null);
   const aboutRef = useRef(null);
 
@@ -368,10 +372,15 @@ export default function App() {
   }, [dataset.metadata.routes]);
 
   const visible = useMemo(() => {
+    if (filters.route === '__custom__') {
+      return customStops
+        .map(id => dataset.features.find(f => f.properties.id === id))
+        .filter(Boolean);
+    }
     const filtered = dataset.features.filter(feature => matchesFilters(feature, filters));
     if (filters.route === 'all') return filtered;
     return pickRouteStops(filtered, routeStopLimit);
-  }, [dataset, filters, routeStopLimit]);
+  }, [dataset, filters, routeStopLimit, customStops]);
 
   const boroughRanking = useMemo(() => {
     return aggregateCounts(
@@ -560,6 +569,8 @@ export default function App() {
   const openPlacesExplorer = useCallback(() => {
     setExperienceMode('places');
     setSidebarOpen(true);
+    setPersonaEntryVisible(false);
+    window.setTimeout(() => setPersonaEntryVisible(true), 50);
     setSelectedFeatureId(null);
     setContextLayers(emptyContextLayers());
     setFilters(current => ({ ...current, route: 'all' }));
@@ -569,6 +580,17 @@ export default function App() {
       mapApiRef.current?.fitVisible?.();
     }, 260);
   }, [scrollToExplorer]);
+
+  const handlePersonaApply = useCallback(presetFilters => {
+    if (presetFilters) {
+      setFilters(current => ({ ...current, ...presetFilters }));
+    }
+    setSidebarOpen(true);
+    window.setTimeout(() => {
+      mapShellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      mapApiRef.current?.fitVisible?.();
+    }, 300);
+  }, []);
 
   const openRouteGuide = useCallback((personaId = null) => {
     setExperienceMode('routes');
@@ -613,6 +635,11 @@ export default function App() {
       />
 
       <section ref={explorerRef} className="explorer-section">
+        <PersonaEntry
+          visible={personaEntryVisible}
+          onApply={handlePersonaApply}
+          onOpenRoutes={openRouteGuide}
+        />
         <div
           className={
             'app' +
@@ -633,7 +660,7 @@ export default function App() {
             onOpenPlaces={openPlacesExplorer}
             onOpenRoutes={openRouteGuide}
           />
-          <div className="map-shell">
+          <div className="map-shell" ref={mapShellRef}>
             <HeritageMap
               features={visible}
               route={filters.route}
@@ -668,8 +695,30 @@ export default function App() {
               routeAudience={routeAudience}
               setRouteAudience={setRouteAudience}
               routeDirections={routeDirections}
-              onActivatePlacesMode={() => setExperienceMode('places')}
+              onActivatePlacesMode={() => {
+                setExperienceMode('places');
+                setSidebarOpen(true);
+                setActivePanel(null);
+                setSelectedFeatureId(null);
+                setContextLayers(emptyContextLayers());
+                setFilters({ hidden: 'core', category: 'all', context: 'all', borough: 'all', route: 'all', minEnv: 1, search: '' });
+                setPersonaEntryVisible(false);
+                window.setTimeout(() => {
+                  setPersonaEntryVisible(true);
+                  mapApiRef.current?.fitVisible?.();
+                }, 50);
+              }}
               onActivateRouteMode={() => setExperienceMode('routes')}
+              allFeatures={dataset.features}
+              customStops={customStops}
+              setCustomStops={setCustomStops}
+              onActivateCustomRoute={() => {
+                setExperienceMode('routes');
+                setSelectedFeatureId(null);
+                setContextLayers(emptyContextLayers());
+                setFilters(current => ({ ...current, route: '__custom__' }));
+                window.setTimeout(() => mapApiRef.current?.fitVisible?.(), 260);
+              }}
               sidebarOpen={sidebarOpen}
               onToggleSidebar={() => {
                 setExperienceMode('places');

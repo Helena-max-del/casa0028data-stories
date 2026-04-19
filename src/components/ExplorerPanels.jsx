@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ResultList from './ResultList.jsx';
+import CustomRouteBuilder from './CustomRouteBuilder.jsx';
 import { CAT_LABELS, ROUTE_COLORS, ROUTE_PERSONAS } from '../constants.js';
 
 function directionArrow(step) {
@@ -143,11 +144,16 @@ export default function ExplorerPanels({
   routeDirections,
   onActivatePlacesMode,
   onActivateRouteMode,
+  allFeatures,
+  customStops,
+  setCustomStops,
+  onActivateCustomRoute,
   sidebarOpen,
   onToggleSidebar,
   onSetRoute,
   onSelectFeature
 }) {
+  const [routeTab, setRouteTab] = useState('curated'); // 'curated' | 'custom'
   const routeState = routeDirections || {
     status: 'idle',
     data: null,
@@ -265,55 +271,30 @@ export default function ExplorerPanels({
 
   return (
     <>
-      <div className={'map-toolbar' + (isRouteMode ? ' route-mode' : '')}>
-        <div className="floating-toolbar-label">{isRouteMode ? 'Route mode' : 'Explore mode'}</div>
+
+      <div className={'map-toolbar map-toolbar-compact' + (isRouteMode ? ' route-mode' : '')}>
         {isRouteMode ? (
           <>
-            <button
-              type="button"
-              className="map-toolbar-button map-toolbar-button-secondary"
-              onClick={returnToExplore}
-            >
-              Back to explore
+            <button type="button" className="map-toolbar-button map-toolbar-button-secondary" onClick={returnToExplore}>
+              ← Back
             </button>
-            <button
-              type="button"
-              className={'map-toolbar-button map-toolbar-button-route' + (activePanel === 'routes' ? ' active' : '')}
-              onClick={() => togglePanel('routes')}
-            >
-              Route guide
-              <span>{availableRouteCount}</span>
+            <button type="button" className={'map-toolbar-button map-toolbar-button-route' + (activePanel === 'routes' ? ' active' : '')} onClick={() => togglePanel('routes')}>
+              Route guide <span>{availableRouteCount}</span>
             </button>
             {activeRoute !== 'all' ? (
-              <button type="button" className="map-toolbar-button" onClick={() => selectRoute('all')}>
-                All routes
-              </button>
+              <button type="button" className="map-toolbar-button" onClick={() => selectRoute('all')}>All routes</button>
             ) : null}
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className={'map-toolbar-button' + (sidebarOpen ? ' active' : '')}
-              onClick={() => onToggleSidebar?.()}
-            >
+            <button type="button" className={'map-toolbar-button' + (sidebarOpen ? ' active' : '')} onClick={() => onToggleSidebar?.()}>
               Filters
             </button>
-            <button
-              type="button"
-              className={'map-toolbar-button map-toolbar-button-route' + (activePanel === 'routes' ? ' active' : '')}
-              onClick={() => togglePanel('routes')}
-            >
-              Route guide
-              <span>{availableRouteCount}</span>
+            <button type="button" className={'map-toolbar-button map-toolbar-button-route' + (activePanel === 'routes' ? ' active' : '')} onClick={() => togglePanel('routes')}>
+              Routes <span>{availableRouteCount}</span>
             </button>
-            <button
-              type="button"
-              className={'map-toolbar-button' + (activePanel === 'results' ? ' active' : '')}
-              onClick={() => togglePanel('results')}
-            >
-              Places list
-              <span>{visibleFeatures.length}</span>
+            <button type="button" className={'map-toolbar-button' + (activePanel === 'results' ? ' active' : '')} onClick={() => togglePanel('results')}>
+              Places <span>{visibleFeatures.length}</span>
             </button>
           </>
         )}
@@ -346,6 +327,41 @@ export default function ExplorerPanels({
                 <ResultList features={visibleFeatures} onSelect={onSelectFeature} showCount={false} />
               ) : (
                 <div className="route-panel-grid">
+                  {/* Curated / Custom tab switcher */}
+                  <div className="route-mode-tabs">
+                    <button
+                      type="button"
+                      className={'route-mode-tab' + (routeTab === 'curated' ? ' active' : '')}
+                      onClick={() => setRouteTab('curated')}
+                    >
+                      Curated routes
+                    </button>
+                    <button
+                      type="button"
+                      className={'route-mode-tab' + (routeTab === 'custom' ? ' active' : '')}
+                      onClick={() => setRouteTab('custom')}
+                    >
+                      Build your route
+                      {customStops.length > 0 && (
+                        <span className="route-mode-tab-badge">{customStops.length}</span>
+                      )}
+                    </button>
+                  </div>
+
+                  {routeTab === 'custom' ? (
+                    <CustomRouteBuilder
+                      allFeatures={allFeatures || []}
+                      customStops={customStops}
+                      setCustomStops={setCustomStops}
+                      activeRoute={activeRoute}
+                      onActivate={onActivateCustomRoute}
+                      onClear={() => {
+                        setCustomStops([]);
+                        onSetRoute('all');
+                      }}
+                    />
+                  ) : (
+                  <>
                   <div className="route-persona-tabs">
                     {ROUTE_PERSONAS.map(persona => (
                       <button
@@ -568,6 +584,8 @@ export default function ExplorerPanels({
                       </div>
                     </div>
                   ))}
+                  </>
+                  )}
                 </div>
               )}
             </div>
