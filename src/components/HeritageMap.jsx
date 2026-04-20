@@ -194,6 +194,7 @@ function sanitizeRouteLatLngs(routeDirections, routeLeg, features) {
 export default function HeritageMap({
   features,
   route,
+  routeOverlayOpen,
   routeDefs,
   routeLeg,
   routeDirections,
@@ -221,6 +222,15 @@ export default function HeritageMap({
   const markerByIdRef = useRef({});
   const siteContextRef = useRef(siteContextById);
   const [wheelZoomEnabled, setWheelZoomEnabled] = useState(false);
+
+  function fitPadding(map, { routeAware = false, focused = false } = {}) {
+    const base = focused ? 44 : 40;
+
+    return {
+      paddingTopLeft: [base, base],
+      paddingBottomRight: [base, base]
+    };
+  }
 
   useEffect(() => {
     siteContextRef.current = siteContextById;
@@ -410,7 +420,7 @@ export default function HeritageMap({
           const marker = markerByIdRef.current[id];
           if (marker) {
             map.fitBounds(accessBounds(marker.getLatLng()), {
-              padding: [44, 44],
+              ...fitPadding(map, { routeAware: route !== 'all', focused: true }),
               maxZoom: 15,
               animate: true
             });
@@ -420,15 +430,21 @@ export default function HeritageMap({
         },
         fitVisible() {
           if (lineRef.current && lineRef.current.getBounds().isValid()) {
-            map.fitBounds(lineRef.current.getBounds(), { padding: [40, 40] });
+            map.fitBounds(lineRef.current.getBounds(), fitPadding(map, { routeAware: true }));
             return;
           }
           if (layerRef.current && layerRef.current.getBounds().isValid()) {
-            map.fitBounds(layerRef.current.getBounds(), { padding: [40, 40], maxZoom: 13 });
+            map.fitBounds(layerRef.current.getBounds(), {
+              ...fitPadding(map, { routeAware: route !== 'all' }),
+              maxZoom: 13
+            });
             return;
           }
           if (boundaryRef.current && boundaryRef.current.getBounds().isValid()) {
-            map.fitBounds(boundaryRef.current.getBounds(), { padding: [32, 32] });
+            map.fitBounds(boundaryRef.current.getBounds(), {
+              paddingTopLeft: [32, 32],
+              paddingBottomRight: [32, 32]
+            });
           }
         }
       });
@@ -445,6 +461,32 @@ export default function HeritageMap({
       map.scrollWheelZoom.disable();
     }
   }, [wheelZoomEnabled]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const timeoutId = window.setTimeout(() => {
+      map.invalidateSize({ pan: false, debounceMoveend: true });
+    }, 80);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [routeOverlayOpen]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const container = containerRef.current;
+    if (!map || !container || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(() => {
+      window.requestAnimationFrame(() => {
+        map.invalidateSize({ pan: false, debounceMoveend: true });
+      });
+    });
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -532,7 +574,7 @@ export default function HeritageMap({
         event.originalEvent?.stopPropagation?.();
         marker.setPopupContent(buildPopup(feature.properties, siteContextRef.current?.[feature.properties.id]));
         map.fitBounds(accessBounds(marker.getLatLng()), {
-          padding: [44, 44],
+          ...fitPadding(map, { routeAware: route !== 'all', focused: true }),
           maxZoom: 15,
           animate: true
         });
@@ -608,14 +650,20 @@ export default function HeritageMap({
       }
 
       if (lineRef.current && lineRef.current.getBounds().isValid()) {
-        map.fitBounds(lineRef.current.getBounds(), { padding: [40, 40] });
+        map.fitBounds(lineRef.current.getBounds(), fitPadding(map, { routeAware: true }));
       } else {
-        map.fitBounds(group.getBounds(), { padding: [40, 40], maxZoom: 13 });
+        map.fitBounds(group.getBounds(), {
+          ...fitPadding(map, { routeAware: true }),
+          maxZoom: 13
+        });
       }
     } else {
-      map.fitBounds(group.getBounds(), { padding: [40, 40], maxZoom: 13 });
+      map.fitBounds(group.getBounds(), {
+        ...fitPadding(map),
+        maxZoom: 13
+      });
     }
-  }, [activeBorough, boroughBoundaries, boundary, features, onFeatureSelect, route, routeDefs, routeDirections, routeLeg, routeStationMarkers]);
+  }, [activeBorough, boroughBoundaries, boundary, features, onFeatureSelect, route, routeDefs, routeDirections, routeLeg, routeOverlayOpen, routeStationMarkers]);
 
   useEffect(() => {
     const map = mapRef.current;

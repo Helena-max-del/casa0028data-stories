@@ -50,9 +50,12 @@ const PERSONAS = [
   }
 ];
 
+const GREEN = '#2D5547';
+
 export default function PersonaEntry({ onApply, onOpenRoutes, visible }) {
   const [selected, setSelected] = useState(null);
   const [mounted, setMounted] = useState(false);
+  const [skipHover, setSkipHover] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -118,9 +121,45 @@ export default function PersonaEntry({ onApply, onOpenRoutes, visible }) {
           })}
         </div>
 
-        <div className="persona-entry-footer">
-          <button type="button" className="persona-entry-skip" onClick={handleSkip}>
-            Skip — explore freely &rarr;
+        <div className="persona-entry-footer" style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
+          <button
+            type="button"
+            className="persona-entry-skip"
+            onClick={handleSkip}
+            onMouseEnter={() => setSkipHover(true)}
+            onMouseLeave={() => setSkipHover(false)}
+            style={{
+              padding: '12px 30px',
+              background: skipHover ? GREEN : 'transparent',
+              color: skipHover ? '#FFFFFF' : GREEN,
+              border: `1.5px solid ${GREEN}`,
+              borderRadius: 999,
+              fontSize: 13,
+              fontWeight: 700,
+              letterSpacing: 1.5,
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              transition: 'background 0.25s, color 0.25s, transform 0.25s, box-shadow 0.25s',
+              transform: skipHover ? 'translateY(-2px)' : 'translateY(0)',
+              boxShadow: skipHover
+                ? '0 8px 22px rgba(45, 85, 71, 0.25)'
+                : '0 2px 6px rgba(45, 85, 71, 0.08)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            Skip — explore freely
+            <span
+              style={{
+                display: 'inline-block',
+                transform: skipHover ? 'translateX(4px)' : 'translateX(0)',
+                transition: 'transform 0.25s',
+              }}
+            >
+              →
+            </span>
           </button>
         </div>
       </div>

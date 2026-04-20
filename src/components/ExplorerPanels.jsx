@@ -129,6 +129,8 @@ function pickRouteStops(features, limit) {
 export default function ExplorerPanels({
   activePanel,
   setActivePanel,
+  routePanelCollapsed,
+  setRoutePanelCollapsed,
   experienceMode,
   visibleFeatures,
   routeSourceFeatures,
@@ -161,6 +163,7 @@ export default function ExplorerPanels({
   };
   const routeEntries = Object.entries(routeDefs);
   const isRouteMode = experienceMode === 'routes';
+  const isDockedRoutePanel = isRouteMode && activePanel === 'routes';
   const availableRouteCount = useMemo(() => {
     return Object.keys(routeCounts).length || routeEntries.length;
   }, [routeCounts, routeEntries.length]);
@@ -210,11 +213,13 @@ export default function ExplorerPanels({
   const togglePanel = panel => {
     if (panel === 'routes') onActivateRouteMode?.();
     if (panel === 'results') onActivatePlacesMode?.();
+    if (panel === 'routes') setRoutePanelCollapsed(false);
     setActivePanel(current => (current === panel ? null : panel));
   };
 
   const selectRoute = routeKey => {
     onActivateRouteMode?.();
+    setRoutePanelCollapsed(false);
     onSetRoute(routeKey);
     setActivePanel('routes');
     setRouteLegIndex(0);
@@ -266,6 +271,7 @@ export default function ExplorerPanels({
 
   const returnToExplore = () => {
     onActivatePlacesMode?.();
+    setRoutePanelCollapsed(false);
     setActivePanel(null);
   };
 
@@ -300,7 +306,26 @@ export default function ExplorerPanels({
         )}
       </div>
 
-      <div className={'overlay-panel' + (activePanel ? ' is-open' : '') + (activePanel === 'routes' ? ' route-panel-open' : '') + (isRouteMode ? ' route-mode-shell' : '')}>
+      <div
+        className={
+          'overlay-panel' +
+          (activePanel ? ' is-open' : '') +
+          (activePanel === 'routes' ? ' route-panel-open' : '') +
+          (isRouteMode ? ' route-mode-shell' : '') +
+          (isDockedRoutePanel ? ' route-mode-docked' : '') +
+          (isDockedRoutePanel && routePanelCollapsed ? ' route-panel-collapsed' : '')
+        }
+      >
+        {isDockedRoutePanel ? (
+          <button
+            type="button"
+            className={'route-panel-toggle' + (routePanelCollapsed ? ' collapsed' : '')}
+            onClick={() => setRoutePanelCollapsed(current => !current)}
+            aria-label={routePanelCollapsed ? 'Show route guide panel' : 'Hide route guide panel'}
+          >
+            {routePanelCollapsed ? '←' : '→'}
+          </button>
+        ) : null}
         {activePanel ? (
           <>
             <div className="overlay-panel-header">
@@ -317,7 +342,14 @@ export default function ExplorerPanels({
                       : 'Choose a route to turn the map into a guided walk with street-level pathing.'}
                 </p>
               </div>
-              <button type="button" className="overlay-close" onClick={() => setActivePanel(null)}>
+              <button
+                type="button"
+                className="overlay-close"
+                onClick={() => {
+                  setRoutePanelCollapsed(false);
+                  setActivePanel(null);
+                }}
+              >
                 Close
               </button>
             </div>
