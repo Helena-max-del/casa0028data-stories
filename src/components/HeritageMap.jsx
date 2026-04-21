@@ -82,8 +82,23 @@ function popupLines(lines = []) {
   return lines.map(line => `<span class="badge">${line}</span>`).join(' ');
 }
 
+function highlightAddressInSummary(summary = '', address = '') {
+  if (!summary) return '';
+  if (address && summary.includes(address)) {
+    return summary.replace(address, `<span class="popup-desc-address">${address}</span>`);
+  }
+
+  const addressMatch = summary.match(/\bat\s+(.+)$/i);
+  if (!addressMatch) return summary;
+
+  return summary.replace(addressMatch[1], `<span class="popup-desc-address">${addressMatch[1]}</span>`);
+}
+
 function buildPopup(properties, siteContext) {
   const env = '●'.repeat(properties.environment_score) + '○'.repeat(5 - properties.environment_score);
+  const envDots = Array.from({ length: 5 }, (_, index) =>
+    `<span class="popup-score-dot${index < properties.environment_score ? ' active' : ''}"></span>`
+  ).join('');
   const hiddenLabel = properties.hidden_quiet ? 'Quiet hidden' : properties.hidden_core ? 'Core hidden' : 'Official plaque';
   const travelTiming =
     properties.walk_minutes_from_station == null || properties.cycle_minutes_from_station == null
@@ -103,21 +118,43 @@ function buildPopup(properties, siteContext) {
   return `
     <div>
       <p class="popup-name">${properties.name}</p>
-      <p class="popup-address">${properties.address}</p>
-      <p class="popup-desc">${properties.summary}</p>
+      <p class="popup-desc">${highlightAddressInSummary(properties.summary, properties.address)}</p>
       <div class="badge-wrap popup-badges">
         <span class="badge badge-hidden">${hiddenLabel}</span>
         <span class="badge">${CAT_LABELS[properties.category] || properties.category}</span>
         <span class="badge">${CONTEXT_LABELS[properties.place_context] || properties.place_context}</span>
       </div>
-      <div class="popup-row"><strong>Quietness</strong><span title="Environment score ${properties.environment_score}/5">${env}</span></div>
-      <div class="popup-row"><strong>Nearest TfL</strong><span>${nearestStationText}</span></div>
-      <div class="popup-row"><strong>Walk / cycle</strong><span>${travelTiming}</span></div>
-      <div class="popup-row"><strong>Travel feel</strong><span>${properties.approach_quality}</span></div>
-      <div class="popup-row"><strong>Street access</strong><span>${OPENING_LABELS[properties.opening_status] || properties.opening_status}</span></div>
-      <div class="popup-row"><strong>Tourism nearby</strong><span>${tourismSummary}</span></div>
-      <div class="popup-row"><strong>Landscape</strong><span>${landscapeSummary}</span></div>
-      ${properties.station_lines?.length ? `<div class="popup-section"><strong>TfL lines</strong><div class="badge-wrap">${popupLines(properties.station_lines)}</div></div>` : ''}
+      <div class="popup-metric-grid">
+        <div class="popup-metric popup-metric-wide">
+          <span class="popup-metric-icon">◌</span>
+          <div>
+            <strong>Quietness</strong>
+            <span class="popup-score-bar" title="Environment score ${properties.environment_score}/5">${envDots}</span>
+          </div>
+        </div>
+        <div class="popup-metric">
+          <span class="popup-metric-icon">TfL</span>
+          <div>
+            <strong>Nearest</strong>
+            <span>${nearestStationText}</span>
+          </div>
+        </div>
+        <div class="popup-metric">
+          <span class="popup-metric-icon">↔</span>
+          <div>
+            <strong>Access</strong>
+            <span>${travelTiming}</span>
+          </div>
+        </div>
+      </div>
+      <details class="popup-more">
+        <summary>Read more</summary>
+        <div class="popup-row"><strong>Travel feel</strong><span>${properties.approach_quality}</span></div>
+        <div class="popup-row"><strong>Street access</strong><span>${OPENING_LABELS[properties.opening_status] || properties.opening_status}</span></div>
+        <div class="popup-row"><strong>Tourism nearby</strong><span>${tourismSummary}</span></div>
+        <div class="popup-row"><strong>Landscape</strong><span>${landscapeSummary}</span></div>
+        ${properties.station_lines?.length ? `<div class="popup-section"><strong>TfL lines</strong><div class="badge-wrap">${popupLines(properties.station_lines)}</div></div>` : ''}
+      </details>
       <div class="popup-section">
         <a class="popup-link" href="${properties.path}" target="_blank" rel="noreferrer">Open official English Heritage page</a>
       </div>
@@ -263,27 +300,8 @@ export default function HeritageMap({
       dashArray: '12 10'
     });
 
-    const label10 = L.marker(offsetLatLng(latlng.lat, latlng.lng, 820, 0), {
-      icon: L.divIcon({
-        className: 'range-label-marker',
-        html: '<span class="range-label">10 min walk</span>',
-        iconSize: [96, 24],
-        iconAnchor: [0, 12]
-      })
-    });
-    const label20 = L.marker(offsetLatLng(latlng.lat, latlng.lng, 1620, 0), {
-      icon: L.divIcon({
-        className: 'range-label-marker',
-        html: '<span class="range-label secondary">20 min walk</span>',
-        iconSize: [102, 24],
-        iconAnchor: [0, 12]
-      })
-    });
-
     group.addLayer(ring20);
     group.addLayer(ring10);
-    group.addLayer(label10);
-    group.addLayer(label20);
     group.addTo(map);
     accessRingRef.current = group;
   }
@@ -402,7 +420,7 @@ export default function HeritageMap({
       maxZoom: 19
     }).addTo(map);
 
-    L.control.zoom({ position: 'topleft' }).addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
 
     map.on('click', () => {
       clearAccessRing(map);

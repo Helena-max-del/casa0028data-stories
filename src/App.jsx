@@ -554,14 +554,21 @@ export default function App() {
                   ['water', 'Water'],
                   ['roads', 'Major roads']
                 ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={'context-toggle' + (contextLayers[key] ? ' active' : '')}
-                    onClick={() => setContextLayers(c => ({ ...c, [key]: !c[key] }))}
-                  >
-                    {label}
-                  </button>
+                  <React.Fragment key={key}>
+                    {key === 'water' ? <span className="context-toolbar-break" aria-hidden="true" /> : null}
+                    <button
+                      type="button"
+                      className={
+                        'context-toggle' +
+                        (contextLayers[key] ? ' active' : '') +
+                        ` context-toggle-${key}` +
+                        ((key === 'water' || key === 'roads') ? ' context-toggle-second-line' : '')
+                      }
+                      onClick={() => setContextLayers(c => ({ ...c, [key]: !c[key] }))}
+                    >
+                      {label}
+                    </button>
+                  </React.Fragment>
                 ))}
               </div>
               <ContextSummary
@@ -569,11 +576,6 @@ export default function App() {
                 selectedSiteContext={selectedSiteContext}
                 activeContextLayers={contextLayers}
               />
-              <div className="range-legend">
-                <strong>{selectedFeature.properties.name}</strong>
-                <span>10 and 20 minute dashed rings show approximate walking catchments.</span>
-                <span className="range-legend-note">Context buttons reveal nearby tourism, green, water and major-road cues.</span>
-              </div>
             </>
           ) : null}
         </div>
