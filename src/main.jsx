@@ -6,7 +6,7 @@ import './styles.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter basename="/casa0028datastory">
+    <BrowserRouter basename="/casa0028data-stories">
       <App />
     </BrowserRouter>
   </React.StrictMode>
