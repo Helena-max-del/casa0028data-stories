@@ -8,7 +8,7 @@ import HeroLanding from './components/HeroLanding.jsx';
 import CategoryMixPanel from './components/CategoryMixPanel.jsx';
 import StoryContributionSection from './components/StoryContributionSection.jsx';
 import AboutSection from './components/AboutSection.jsx';
-import PersonaEntry from './components/PersonaEntry.jsx';
+import PersonaPage from './components/PersonaPage.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
 import NavSidebar from './components/NavSidebar.jsx';
 import { CAT_LABELS, ROUTE_PERSONAS } from './constants.js';
@@ -166,7 +166,6 @@ export default function App() {
   const [experienceMode, setExperienceMode] = useState('places');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [routePanelCollapsed, setRoutePanelCollapsed] = useState(false);
-  const [personaEntryVisible, setPersonaEntryVisible] = useState(true);
   const [customStops, setCustomStops] = useState([]);
   const [routeDirections, setRouteDirections] = useState({ status: 'idle', data: null, error: null });
   const mapApiRef = useRef(null);
@@ -352,8 +351,6 @@ export default function App() {
     setExperienceMode('places');
     setSidebarOpen(true);
     setRoutePanelCollapsed(false);
-    setPersonaEntryVisible(false);
-    window.setTimeout(() => setPersonaEntryVisible(true), 50);
     setSelectedFeatureId(null);
     setContextLayers(emptyContextLayers());
     setFilters(c => ({ ...c, route: 'all' }));
@@ -361,15 +358,6 @@ export default function App() {
     navigate('/explore');
     window.setTimeout(() => { mapApiRef.current?.fitVisible?.(); }, 400);
   }, [navigate]);
-
-  const handlePersonaApply = useCallback(presetFilters => {
-    if (presetFilters) setFilters(c => ({ ...c, ...presetFilters }));
-    setSidebarOpen(true);
-    window.setTimeout(() => {
-      mapShellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      mapApiRef.current?.fitVisible?.();
-    }, 300);
-  }, []);
 
   const openRouteGuide = useCallback((personaId = null) => {
     setExperienceMode('routes');
@@ -408,7 +396,7 @@ export default function App() {
       routeAudience={routeAudience}
       routePersonaCounts={routePersonaCounts}
       onChoosePersona={setRouteAudience}
-      onExploreMap={() => navigate('/explore')}
+      onExploreMap={() => navigate('/persona')}
       onOpenPlaces={openPlacesExplorer}
       onOpenRoutes={openRouteGuide}
       onOpenStories={() => navigate('/stories')}
@@ -418,11 +406,6 @@ export default function App() {
 
   const ExplorePage = (
     <section className="explorer-section">
-      <PersonaEntry
-        visible={personaEntryVisible}
-        onApply={handlePersonaApply}
-        onOpenRoutes={openRouteGuide}
-      />
       <div
         className={
           'app' +
@@ -498,11 +481,7 @@ export default function App() {
               setSelectedFeatureId(null);
               setContextLayers(emptyContextLayers());
               setFilters({ hidden: 'core', category: 'all', context: 'all', borough: 'all', route: 'all', minEnv: 1, search: '' });
-              setPersonaEntryVisible(false);
-              window.setTimeout(() => {
-                setPersonaEntryVisible(true);
-                mapApiRef.current?.fitVisible?.();
-              }, 50);
+              window.setTimeout(() => { mapApiRef.current?.fitVisible?.(); }, 50);
             }}
             onActivateRouteMode={() => setExperienceMode('routes')}
             allFeatures={dataset.features}
@@ -605,6 +584,12 @@ export default function App() {
         {entered && <NavSidebar />}
         <Routes>
           <Route path="/" element={HomePage} />
+          <Route path="/persona" element={
+            <PersonaPage
+              onOpenRoutes={openRouteGuide}
+              onOpenPlaces={openPlacesExplorer}
+            />
+          } />
           <Route path="/explore" element={ExplorePage} />
           <Route path="/stories" element={StoriesPage} />
           <Route path="/about" element={AboutPage} />

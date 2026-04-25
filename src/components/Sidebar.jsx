@@ -10,6 +10,13 @@ import {
   ROUTE_PERSONAS
 } from '../constants.js';
 
+const SearchIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.5"/>
+    <line x1="10.5" y1="10.5" x2="14.5" y2="14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+
 export default function Sidebar({
   counts,
   filters,
@@ -22,6 +29,14 @@ export default function Sidebar({
   onOpenPlaces,
   onOpenRoutes
 }) {
+  const activeFilterCount = [
+    filters.hidden !== 'core',
+    filters.category !== 'all',
+    filters.context !== 'all',
+    filters.borough !== 'all',
+    filters.minEnv > 1,
+    filters.search.trim().length > 0
+  ].filter(Boolean).length;
   const setHidden = value => setFilters(current => ({ ...current, hidden: value, route: 'all' }));
   const setType = value =>
     setFilters(current => {
@@ -70,15 +85,24 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <div>
+        <div className="sidebar-header-title-row">
+          <div className="sidebar-gem-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L3 9l9 13 9-13-9-7z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" fill="none"/>
+              <path d="M3 9h18M8 9L12 2M16 9l-4-7M3 9l9 13M21 9l-9 13" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity="0.5"/>
+            </svg>
+          </div>
           <h1>Map explorer</h1>
-          <p className="subtitle">Browse places directly or switch into a route-first guide.</p>
+          {activeFilterCount > 0 && (
+            <span className="sidebar-filter-badge">{activeFilterCount} active</span>
+          )}
         </div>
-        {sidebarOpen ? (
-          <button type="button" className="sidebar-close" onClick={onClose}>
-            Hide
-          </button>
-        ) : null}
+        <div className="sidebar-header-bottom-row">
+          <p className="subtitle">Browse places directly or switch into a route-first guide.</p>
+          {sidebarOpen ? (
+            <button type="button" className="sidebar-close" onClick={onClose}>Hide</button>
+          ) : null}
+        </div>
       </div>
 
       <div className="stats-grid panel">
@@ -124,7 +148,7 @@ export default function Sidebar({
       </div>
 
       <div className="panel">
-        <h2>Hidden definition</h2>
+        <h2><span className="panel-h2-icon">◎</span>Hidden definition</h2>
         <div className="chip-row">
           {Object.entries(HIDDEN_LABELS).map(([key, label]) => (
             <Chip key={key} value={key} label={label} current={filters.hidden} onClick={setHidden} />
@@ -134,28 +158,32 @@ export default function Sidebar({
       </div>
 
       <div className="panel">
-        <h2>Search</h2>
-        <input
-          className="search-input"
-          type="search"
-          placeholder="Person, profession, borough..."
-          value={filters.search}
-          onChange={event => setSearch(event.target.value)}
-        />
+        <h2><span className="panel-h2-icon">⌕</span>Search</h2>
+        <div className="search-wrap">
+          <span className="search-icon"><SearchIcon /></span>
+          <input
+            className="search-input"
+            type="search"
+            placeholder="Person, profession, borough..."
+            value={filters.search}
+            onChange={event => setSearch(event.target.value)}
+          />
+        </div>
       </div>
 
       <div className="panel">
-        <h2>Theme</h2>
+        <h2><span className="panel-h2-icon">◈</span>Theme</h2>
         <div className="chip-row">
           <span className={'chip' + (isThemeActive('all') ? ' active' : '')} onClick={() => setType('all')}>
-            All
+            All themes
           </span>
           {Object.entries(CAT_LABELS).map(([key, label]) => {
             const active = isThemeActive(key);
             return (
               <span
                 key={key}
-                className={'chip' + (active ? ' active' : '')}
+                className={'chip' + (active ? ' active chip-cat-active' : '')}
+                style={active ? { '--chip-active-bg': CAT_COLORS[key], '--chip-active-border': CAT_COLORS[key] } : {}}
                 onClick={() => setType(key)}
               >
                 {label}
@@ -167,7 +195,7 @@ export default function Sidebar({
       </div>
 
       <div className="panel">
-        <h2>Context</h2>
+        <h2><span className="panel-h2-icon">⬡</span>Context</h2>
         <div className="chip-row">
           <Chip value="all" label="All contexts" current={filters.context} onClick={setContext} />
           {Object.entries(CONTEXT_LABELS).map(([key, label]) => (
@@ -184,7 +212,7 @@ export default function Sidebar({
       </div>
 
       <div className="panel">
-        <h2>Borough</h2>
+        <h2><span className="panel-h2-icon">⊙</span>Borough</h2>
         <select
           className="select-input"
           value={filters.borough}
@@ -200,7 +228,7 @@ export default function Sidebar({
       </div>
 
       <div className="panel">
-        <h2>Quietness</h2>
+        <h2><span className="panel-h2-icon">🍃</span>Quietness</h2>
         <div className="slider-row">
           <span>1</span>
           <input

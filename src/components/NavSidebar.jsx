@@ -6,6 +6,7 @@ const BG = '#FFFFFF';
 
 const ITEMS = [
   { path: '/',        label: 'Home' },
+  { path: '/persona', label: 'Persona' },
   { path: '/explore', label: 'Explore' },
   { path: '/stories', label: 'Stories' },
   { path: '/about',   label: 'About' },
@@ -36,13 +37,13 @@ export default function NavSidebar() {
     >
       {ITEMS.map((item) => {
         const active = location.pathname === item.path;
-        const extended = active || hoveredPath === item.path;
-        const tuckedOnExplore = isExplorePage && item.path === '/explore';
-        const translateY = tuckedOnExplore
-          ? `translateY(${hoveredPath === item.path ? '-22%' : '-36%'})`
+        const hovered = hoveredPath === item.path;
+        const extended = active || hovered;
+        const translateY = isExplorePage
+          ? `translateY(${hovered ? '-18%' : '-86%'})`
           : (extended ? 'translateY(0)' : 'translateY(-72%)');
-        const clipPath = tuckedOnExplore
-          ? `inset(${hoveredPath === item.path ? '10px' : '16px'} 0 0 0 round 0 0 12px 12px)`
+        const clipPath = isExplorePage
+          ? `inset(${hovered ? '4px' : '24px'} 0 0 0 round 0 0 12px 12px)`
           : 'none';
 
         return (
